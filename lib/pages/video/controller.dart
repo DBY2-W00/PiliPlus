@@ -148,6 +148,43 @@ class VideoDetailController extends GetxController
     return '';
   }
 
+  void _trySkipByUpMid(int? upMid, {bool fromListener = false}) {
+    if (!isUgc || upMid == null) return;
+    final currentCid = cid.value;
+    if (_upSkippedCids.contains(currentCid)) return;
+
+    final skipSec = Pref.upSkipIntroMap[upMid.toString()];
+    if (skipSec == null || skipSec <= 0) return;
+
+    final skipDuration = Duration(seconds: skipSec);
+
+    // 视频总时长过短时不跳过（避免直接跳到结尾）
+    if (timeLength != null && timeLength! <= skipDuration.inMilliseconds + 2000) {
+      _upSkippedCids.add(currentCid);
+      return;
+    }
+
+    // 已经处于目标时间之后（例如B站自动恢复了历史观看进度、或跳转了空降时间戳），则不再拉回
+    if (defaultST >= skipDuration) {
+      _upSkippedCids.add(currentCid);
+      return;
+    }
+
+    if (!fromListener) {
+      // 播放初始化前直接修改起播点，零闪烁
+      defaultST = skipDuration;
+      _upSkippedCids.add(currentCid);
+    } else {
+      // 详情接口比播放地址慢返回时的兜底跳转
+      defaultST = skipDuration;
+      if (plPlayerController.videoPlayerController != null &&
+          plPlayerController.position.value < skipDuration) {
+        plPlayerController.seekTo(skipDuration);
+      }
+      _upSkippedCids.add(currentCid);
+    }
+  }
+  
   // 亮度
   double? brightness;
 
@@ -400,6 +437,13 @@ class VideoDetailController extends GetxController
   @override
   void onInit() {
     super.onInit();
+    if (isUgc) {
+      try {
+        ever(ugcIntroCtr.videoDetail, (detail) {
+          _trySkipByUpMid(detail.owner?.mid, fromListener: true);
+        });
+      } catch (_) {}
+    }
     args = Get.arguments;
     videoType = args['videoType'];
     if (videoType == VideoType.pgc) {
@@ -568,6 +612,7 @@ class VideoDetailController extends GetxController
 
   @override
   late final RxString videoLabel = ''.obs;
+  final Set<int> _upSkippedCids = {};
   @override
   int? get timeLength => data.timeLength;
   @override
@@ -911,6 +956,11 @@ class VideoDetailController extends GetxController
           defaultST = Duration(milliseconds: progress);
         } else {
           defaultST = Duration(milliseconds: data.lastPlayTime);
+        }
+        if (isUgc) {
+          try {
+            _trySkipByUpMid(ugcIntroCtr.videoDetail.value.owner?.mid);
+          } catch (_) {}
         }
       }
 

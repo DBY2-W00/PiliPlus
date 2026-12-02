@@ -31,6 +31,8 @@ abstract final class SettingBoxKey {
       audioPlayMode = 'audioPlayMode',
       showBatteryLevel = 'showBatteryLevel',
       playerVolume = 'playerVolume',
+      // 在 SettingBoxKey 里新增这一项（注意遵循原文件末尾是逗号还是分号的格式）
+      upSkipIntroMap = 'upSkipIntroMap',
       maxVolume = 'maxVolume';
 
   static const String enableVerticalExpand = 'enableVerticalExpand',

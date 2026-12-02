@@ -1126,4 +1126,12 @@ abstract final class Pref {
 
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
+
+  static Map<String, int> get upSkipIntroMap {
+    final raw = _setting.get(SettingBoxKey.upSkipIntroMap);
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+    }
+    return {};
+  }
 }

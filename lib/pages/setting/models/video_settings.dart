@@ -21,6 +21,15 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get videoSettings => [
+  NormalModel(
+    title: '指定UP主跳过片头',
+    leading: const Icon(Icons.fast_forward_outlined),
+    getSubtitle: () {
+      final count = Pref.upSkipIntroMap.length;
+      return count == 0 ? '点击添加需要跳过片头的UP主' : '已配置 $count 位UP主自动跳过';
+    },
+    onTap: _showUpSkipDialog,
+  ),
   const SwitchModel(
     title: '开启硬解',
     subtitle: '以较低功耗播放视频，若异常卡死请关闭',
@@ -603,3 +612,146 @@ void _showLiveBufferSecDialog(BuildContext context, VoidCallback setState) =>
       title: '直播缓冲时长',
       suffix: 's',
     );
+
+Future<void> _showUpSkipDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  await showDialog(
+    context: context,
+    builder: (ctx) => _UpSkipManageDialog(onChanged: setState),
+  );
+}
+
+class _UpSkipManageDialog extends StatefulWidget {
+  final VoidCallback onChanged;
+  const _UpSkipManageDialog({required this.onChanged});
+
+  @override
+  State<_UpSkipManageDialog> createState() => _UpSkipManageDialogState();
+}
+
+class _UpSkipManageDialogState extends State<_UpSkipManageDialog> {
+  late Map<String, int> _rules;
+  final _uidController = TextEditingController();
+  final _secController = TextEditingController(text: '10');
+
+  @override
+  void initState() {
+    super.initState();
+    _rules = Map<String, int>.from(Pref.upSkipIntroMap);
+  }
+
+  @override
+  void dispose() {
+    _uidController.dispose();
+    _secController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveRules() async {
+    await GStorage.setting.put(SettingBoxKey.upSkipIntroMap, _rules);
+    widget.onChanged();
+  }
+
+  void _addRule() {
+    final uid = _uidController.text.trim();
+    final sec = int.tryParse(_secController.text.trim());
+    if (uid.isEmpty || int.tryParse(uid) == null || sec == null || sec <= 0) {
+      return;
+    }
+    setState(() {
+      _rules[uid] = sec;
+      _uidController.clear();
+    });
+    _saveRules();
+  }
+
+  void _removeRule(String uid) {
+    setState(() {
+      _rules.remove(uid);
+    });
+    _saveRules();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = _rules.entries.toList();
+    return AlertDialog(
+      title: const Text('指定UP主跳过片头'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: _uidController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'UP主 UID',
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _secController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: '秒数',
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline),
+                  tooltip: '添加',
+                  onPressed: _addRule,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (entries.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('暂无规则，请在上方输入UID添加'),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: entries.length,
+                  itemBuilder: (_, index) {
+                    final item = entries[index];
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('UID: ${item.key}'),
+                      subtitle: Text('自动跳过前 ${item.value} 秒'),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _removeRule(item.key),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
+    );
+  }
+}
