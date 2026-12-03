@@ -164,8 +164,8 @@ class VideoDetailController extends GetxController
       return;
     }
 
-    // 已经处于目标时间之后（例如B站自动恢复了历史观看进度、或跳转了空降时间戳），则不再拉回
-    if (defaultST >= skipDuration) {
+    // 已经处于目标时间之后（例如B站自动恢复了历史观看进度），则不再拉回
+    if ((defaultST ?? Duration.zero) >= skipDuration) {
       _upSkippedCids.add(currentCid);
       return;
     }
@@ -177,8 +177,9 @@ class VideoDetailController extends GetxController
     } else {
       // 详情接口比播放地址慢返回时的兜底跳转
       defaultST = skipDuration;
-      if (plPlayerController.videoPlayerController != null &&
-          plPlayerController.position.value < skipDuration) {
+      final currentPlayer = plPlayerController.videoPlayerController;
+      if (currentPlayer != null &&
+          currentPlayer.state.position < skipDuration) {
         plPlayerController.seekTo(skipDuration);
       }
       _upSkippedCids.add(currentCid);
