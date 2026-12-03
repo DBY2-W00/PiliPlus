@@ -607,7 +607,6 @@ class VideoDetailController extends GetxController
   @override
   late final RxString videoLabel = ''.obs;
   final Set<int> _upSkippedCids = {};
-  final Set<int> _upSkippedCids = {};
   bool _upSkipListenerRegistered = false;
   @override
   int? get timeLength => data.timeLength;
