@@ -438,13 +438,6 @@ class VideoDetailController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    if (isUgc) {
-      try {
-        ever(ugcIntroCtr.videoDetail, (detail) {
-          _trySkipByUpMid(detail.owner?.mid, fromListener: true);
-        });
-      } catch (_) {}
-    }
     args = Get.arguments;
     videoType = args['videoType'];
     if (videoType == VideoType.pgc) {
@@ -614,6 +607,8 @@ class VideoDetailController extends GetxController
   @override
   late final RxString videoLabel = ''.obs;
   final Set<int> _upSkippedCids = {};
+  final Set<int> _upSkippedCids = {};
+  bool _upSkipListenerRegistered = false;
   @override
   int? get timeLength => data.timeLength;
   @override
@@ -960,6 +955,12 @@ class VideoDetailController extends GetxController
         }
         if (isUgc) {
           try {
+            if (!_upSkipListenerRegistered) {
+              _upSkipListenerRegistered = true;
+              ever(ugcIntroCtr.videoDetail, (detail) {
+                _trySkipByUpMid(detail.owner?.mid, fromListener: true);
+              });
+            }
             _trySkipByUpMid(ugcIntroCtr.videoDetail.value.owner?.mid);
           } catch (_) {}
         }
